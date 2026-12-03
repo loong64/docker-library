@@ -8,11 +8,6 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        include:
-          - { SUITE: trixie,    CODENAME: "",      TIMESTAMP: "today 00:00:00", SHA256: "" }
-          # - { SUITE: sid,       CODENAME: "",      TIMESTAMP: "today 00:00:00", SHA256: "" }
 
     steps:
       - name: Prepare configuration
@@ -46,10 +41,11 @@ jobs:
       - name: Build debuerreotype
         run: |
           cd debuerreotype
-          wget -qO - https://github.com/loong64/debuerreotype/commit/139041b1e609e661cfd90ff7a3f2508c07813a25.patch | patch -p1
           serial=$(date "+%Y%m%d")
           sed -i 's@i386@loong64@g' .validate-debian.sh
-          ARCH=loong64 SUITE=${{ matrix.SUITE }} CODENAME="${{ matrix.CODENAME }}" TIMESTAMP="${{ matrix.TIMESTAMP }}" ./.validate-debian.sh
+          ARCH=loong64 SUITE=unstable CODENAME="" TIMESTAMP="today 00:00:00" ./.validate-debian.sh
+          wget -qO - https://github.com/loong64/debuerreotype/commit/139041b1e609e661cfd90ff7a3f2508c07813a25.patch | patch -p1
+          ARCH=loong64 SUITE=trixie CODENAME="" TIMESTAMP="today 00:00:00" ./.validate-debian.sh
           sed -i 's@riscv64@loong64 | riscv64@g' examples/oci-image.sh
           mv validate/* validate/debian
           mv validate/debian/loong64 validate/debian/archive
@@ -76,8 +72,7 @@ jobs:
           git checkout -b dist-loong64
           echo "loong64" > arch
           mv ../debuerreotype/validate/debian/artifacts.zip .
-          cp artifacts.zip ../debian-trixie-loong64-artifacts.zip
-          # cp artifacts.zip ../debian-forky-loong64-artifacts.zip
+          cp artifacts.zip ../
           sed -i "s@^wget -O artifacts.zip@# wget -O artifacts.zip@g" download.sh
           bash -ex download.sh
           git add .
@@ -86,8 +81,9 @@ jobs:
 
       - name: Push docker-debian-artifacts
         run: |
-          gh release create ${serial} -R loong64/docker-debian-artifacts --title "debian artifacts ${serial}" --generate-notes || true
-          gh release upload ${serial} -R loong64/docker-debian-artifacts debian-*.zip --clobber
+          job_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          gh release create ${serial} -R loong64/docker-debian-artifacts --title "debian artifacts ${serial}" --notes "Build: ${job_url}" || true
+          gh release upload ${serial} -R loong64/docker-debian-artifacts artifacts.zip --clobber
         env:
           GITHUB_TOKEN: ${{ secrets.GH_TOKEN }}
 
@@ -110,8 +106,10 @@ jobs:
 
       - name: Merge trixie Images
         run: |
-          crane index append -t ghcr.io/${{ github.repository_owner }}/debian:latest -m ghcr.io/${{ github.repository_owner }}/debian:trixie-${{ env.serial }} -m debian:trixie
-          crane cp ghcr.io/${{ github.repository_owner }}/debian:latest ghcr.io/${{ github.repository_owner }}/debian:trixie
+          crane index append -t ghcr.io/${{ github.repository_owner }}/debian:trixie -m ghcr.io/${{ github.repository_owner }}/debian:trixie-${{ env.serial }} -m debian:trixie
+          crane cp ghcr.io/${{ github.repository_owner }}/debian:trixie ghcr.io/${{ github.repository_owner }}/debian:13
+          crane cp ghcr.io/${{ github.repository_owner }}/debian:trixie ghcr.io/${{ github.repository_owner }}/debian:stable
+          crane cp ghcr.io/${{ github.repository_owner }}/debian:trixie ghcr.io/${{ github.repository_owner }}/debian:latest
 
       - name: Build and Push trixie slim Images
         uses: docker/build-push-action@v6
@@ -126,4 +124,39 @@ jobs:
       - name: Merge trixie slim Images
         run: |
           crane index append -t ghcr.io/${{ github.repository_owner }}/debian:trixie-slim -m ghcr.io/${{ github.repository_owner }}/debian:trixie-${{ env.serial }}-slim -m debian:trixie-slim
-          crane cp ghcr.io/${{ github.repository_owner }}/debian:trixie-slim ghcr.io/${{ github.repository_owner }}/debian:trixie-slim
+          crane cp ghcr.io/${{ github.repository_owner }}/debian:trixie-slim ghcr.io/${{ github.repository_owner }}/debian:13-slim
+          crane cp ghcr.io/${{ github.repository_owner }}/debian:trixie-slim ghcr.io/${{ github.repository_owner }}/debian:stable-slim
+
+      - name: Build and Push forky Images
+        uses: docker/build-push-action@v6
+        with:
+          context: ./docker-debian-artifacts/unstable
+          platforms: linux/loong64
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/debian:forky-loong64
+            ghcr.io/${{ github.repository_owner }}/debian:forky-${{ env.serial }}
+
+      - name: Merge forky Images
+        run: |
+          crane index append -t ghcr.io/${{ github.repository_owner }}/debian:forky -m ghcr.io/${{ github.repository_owner }}/debian:forky-${{ env.serial }} -m debian:forky
+          crane cp ghcr.io/${{ github.repository_owner }}/debian:forky ghcr.io/${{ github.repository_owner }}/debian:14
+          crane cp ghcr.io/${{ github.repository_owner }}/debian:forky ghcr.io/${{ github.repository_owner }}/debian:unstable
+          crane cp ghcr.io/${{ github.repository_owner }}/debian:forky ghcr.io/${{ github.repository_owner }}/debian:sid
+
+      - name: Build and Push forky slim Images
+        uses: docker/build-push-action@v6
+        with:
+          context: ./docker-debian-artifacts/unstable/slim
+          platforms: linux/loong64
+          push: true
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/debian:forky-slim-loong64
+            ghcr.io/${{ github.repository_owner }}/debian:forky-${{ env.serial }}-slim
+
+      - name: Merge forky slim Images
+        run: |
+          crane index append -t ghcr.io/${{ github.repository_owner }}/debian:forky-slim -m ghcr.io/${{ github.repository_owner }}/debian:forky-${{ env.serial }}-slim -m debian:forky-slim
+          crane cp ghcr.io/${{ github.repository_owner }}/debian:forky-slim ghcr.io/${{ github.repository_owner }}/debian:14
+          crane cp ghcr.io/${{ github.repository_owner }}/debian:forky-slim ghcr.io/${{ github.repository_owner }}/debian:unstable-slim
+          crane cp ghcr.io/${{ github.repository_owner }}/debian:forky-slim ghcr.io/${{ github.repository_owner }}/debian:sid-slim
