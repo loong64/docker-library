@@ -7,7 +7,7 @@
       "version": "trixie"
     },
     "alpine": {
-      "version": "3.24"
+      "version": "3.25"
     }
   },
   "8.0": {
@@ -18,7 +18,7 @@
       "version": "trixie"
     },
     "alpine": {
-      "version": "3.24"
+      "version": "3.25"
     }
   },
   "8.1": {
@@ -29,7 +29,7 @@
       "version": "trixie"
     },
     "alpine": {
-      "version": "3.24"
+      "version": "3.25"
     }
   },
   "9.0": {
@@ -40,7 +40,7 @@
       "version": "trixie"
     },
     "alpine": {
-      "version": "3.24"
+      "version": "3.25"
     }
   },
   "9.1": {
@@ -51,7 +51,7 @@
       "version": "trixie"
     },
     "alpine": {
-      "version": "3.24"
+      "version": "3.25"
     }
   },
   "9.2": {
@@ -62,7 +62,7 @@
       "version": "trixie"
     },
     "alpine": {
-      "version": "3.24"
+      "version": "3.25"
     }
   }
 }
