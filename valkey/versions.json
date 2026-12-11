@@ -1,8 +1,8 @@
 {
   "7.2": {
-    "version": "7.2.16",
-    "url": "https://github.com/valkey-io/valkey/archive/refs/tags/7.2.16.tar.gz",
-    "sha256": "7e406094842e34a386edf0253db779af598d1c5205fceda87c758856d202b121",
+    "version": "7.2.17",
+    "url": "https://github.com/valkey-io/valkey/archive/refs/tags/7.2.17.tar.gz",
+    "sha256": "6629f17014177850f0e29479c2101fae1ba5cccd9e6da346437b2541060b350f",
     "debian": {
       "version": "trixie"
     },
@@ -11,9 +11,9 @@
     }
   },
   "8.0": {
-    "version": "8.0.13",
-    "url": "https://github.com/valkey-io/valkey/archive/refs/tags/8.0.13.tar.gz",
-    "sha256": "2ab429a0450cb6f597186469d530d2a931c9ad4d6ba8156b9d6af2ce40dc0478",
+    "version": "8.0.14",
+    "url": "https://github.com/valkey-io/valkey/archive/refs/tags/8.0.14.tar.gz",
+    "sha256": "a7258b90c79586d2b74300457932f2c6610d0eb568d944f1704c8093d8b1123e",
     "debian": {
       "version": "trixie"
     },
@@ -22,9 +22,9 @@
     }
   },
   "8.1": {
-    "version": "8.1.12",
-    "url": "https://github.com/valkey-io/valkey/archive/refs/tags/8.1.12.tar.gz",
-    "sha256": "675bd143a4c42022f7ce10fb012a7a61e0a70b139ff166e3e63fca2bdf05027b",
+    "version": "8.1.13",
+    "url": "https://github.com/valkey-io/valkey/archive/refs/tags/8.1.13.tar.gz",
+    "sha256": "a7209703940c745f2b687c41d6f0b902e07037da2ba32093e9c5f29fa1fb9ccc",
     "debian": {
       "version": "trixie"
     },
@@ -33,9 +33,9 @@
     }
   },
   "9.0": {
-    "version": "9.0.8",
-    "url": "https://github.com/valkey-io/valkey/archive/refs/tags/9.0.8.tar.gz",
-    "sha256": "bd14f6fb0ee8d5c0e7e78073ef9cb24168bddebbe1b0fbf057e1b8d4f342b585",
+    "version": "9.0.9",
+    "url": "https://github.com/valkey-io/valkey/archive/refs/tags/9.0.9.tar.gz",
+    "sha256": "4447a73a28212777aaac6509d348fc2dccddb42571e6fe12b2e86b85a347f95c",
     "debian": {
       "version": "trixie"
     },
@@ -44,9 +44,9 @@
     }
   },
   "9.1": {
-    "version": "9.1.4",
-    "url": "https://github.com/valkey-io/valkey/archive/refs/tags/9.1.4.tar.gz",
-    "sha256": "fe3d623600a1c046b4668feec097c507b4ae52f20c1fc7f1ebd384c07a165e77",
+    "version": "9.1.5",
+    "url": "https://github.com/valkey-io/valkey/archive/refs/tags/9.1.5.tar.gz",
+    "sha256": "5cf90c3d46a482aaa9e4b73fdd56ed08efde5a84f79ade9ce6f40f019fc8b66b",
     "debian": {
       "version": "trixie"
     },
@@ -55,9 +55,9 @@
     }
   },
   "9.2": {
-    "version": "9.2.1",
-    "url": "https://github.com/valkey-io/valkey/archive/refs/tags/9.2.1.tar.gz",
-    "sha256": "fec5d34ac6f5c7f35cddcaae368734d8a789f1af2f7c29853e790f093d848d71",
+    "version": "9.2.2",
+    "url": "https://github.com/valkey-io/valkey/archive/refs/tags/9.2.2.tar.gz",
+    "sha256": "3f9c5968701a17f16497f77396e2d1ea658c65533a455a0584d7d93fb6c072c8",
     "debian": {
       "version": "trixie"
     },
