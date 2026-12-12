@@ -8,10 +8,7 @@ FROM ghcr.io/loong64/alpine:3.25 AS base
 
 FROM base AS build
 
-ENV VALKEY_DOWNLOAD_SHA 3f9c5968701a17f16497f77396e2d1ea658c65533a455a0584d7d93fb6c072c8
-
-ADD "https://github.com/valkey-io/valkey/archive/refs/tags/9.2.2.tar.gz" /valkey.tar.gz
-
+# install the build toolchain before fetching the source so a version bump reuses this layer
 RUN set -eux; \
 	\
 	apk add --no-cache \
@@ -23,7 +20,30 @@ RUN set -eux; \
 		make \
 		musl-dev \
 		openssl-dev \
+		pkgconf \
+		zstd-dev \
+		zstd-static \
+		git \
+		autoconf \
+		automake \
+		libtool \
 	; \
+# build libbacktrace from source (not available as Alpine package)
+# pinned to commit 96664e69b1ecdb76e824be1d9e8f475b76dd08cf (2026-05-03)
+	git clone https://github.com/ianlancetaylor/libbacktrace.git /tmp/libbacktrace; \
+	cd /tmp/libbacktrace; \
+	git reset --hard 96664e69b1ecdb76e824be1d9e8f475b76dd08cf; \
+	./configure --prefix=/usr; \
+	make -j "$(nproc)"; \
+	make install; \
+	cd /; \
+	rm -rf /tmp/libbacktrace
+
+ENV VALKEY_DOWNLOAD_SHA 3f9c5968701a17f16497f77396e2d1ea658c65533a455a0584d7d93fb6c072c8
+
+ADD "https://github.com/valkey-io/valkey/archive/refs/tags/9.2.2.tar.gz" /valkey.tar.gz
+
+RUN set -eux; \
 	\
 			echo "$VALKEY_DOWNLOAD_SHA *valkey.tar.gz" | sha256sum -c -; \
 		\
@@ -55,8 +75,9 @@ RUN set -eux; \
 	grep -F "cd jemalloc && ./configure $extraJemallocConfigureFlags " /usr/src/valkey/deps/Makefile; \
 	\
 	echo "Version 9.2.2 is 8.1 or higher - enabling USE_FAST_FLOAT"; \
-			export BUILD_TLS=yes USE_FAST_FLOAT=yes; \
-	\
+	export BUILD_TLS=yes USE_FAST_FLOAT=yes; \
+	export BUILD_ZSTD=yes; \
+	export USE_LIBBACKTRACE=yes; \
 	make -C /usr/src/valkey -j "$(nproc)" all; \
 	make -C /usr/src/valkey install; \
 	\
@@ -70,11 +91,14 @@ RUN set -eux; \
 		-exec ln -svfT 'valkey-server' '{}' ';' \
 	; \
 	\
-	echo '{"spdxVersion":"SPDX-2.3","SPDXID":"SPDXRef-DOCUMENT","name":"valkey-server-sbom","packages":[{"name":"valkey-server","versionInfo":"9.2.2","SPDXID":"SPDXRef-Package--valkey-server","externalRefs":[{"referenceCategory":"PACKAGE-MANAGER","referenceType":"purl","referenceLocator":"pkg:generic/valkey-server@9.2.2?os_name=alpine&os_version=3.25"}],"licenseDeclared":"BSD-3-Clause"}]}' > /usr/local/valkey.spdx.json
+	SPDX_CREATED="$(date -u +%Y-%m-%dT%H:%M:%SZ)"; \
+	SPDX_UUID="$(cat /proc/sys/kernel/random/uuid)"; \
+	echo '{"spdxVersion":"SPDX-2.3","dataLicense":"CC0-1.0","SPDXID":"SPDXRef-DOCUMENT","name":"valkey-server-sbom","documentNamespace":"https://valkey.io/spdxdocs/valkey-server-sbom-9.2.2-alpine-3.25-@SPDX_UUID@","creationInfo":{"created":"@SPDX_CREATED@","creators":["Organization: The Valkey Project","Tool: valkey-container"]},"packages":[{"name":"valkey-server","versionInfo":"9.2.2","SPDXID":"SPDXRef-Package--valkey-server","supplier":"Organization: The Valkey Project","downloadLocation":"https://github.com/valkey-io/valkey/archive/refs/tags/9.2.2.tar.gz","filesAnalyzed":false,"externalRefs":[{"referenceCategory":"PACKAGE-MANAGER","referenceType":"purl","referenceLocator":"pkg:generic/valkey-server@9.2.2?os_name=alpine&os_version=3.25"},{"referenceCategory":"SECURITY","referenceType":"cpe23Type","referenceLocator":"cpe:2.3:a:lfprojects:valkey:9.2.2:*:*:*:*:*:*:*"}],"licenseDeclared":"BSD-3-Clause"}],"relationships":[{"spdxElementId":"SPDXRef-DOCUMENT","relationshipType":"DESCRIBES","relatedSpdxElement":"SPDXRef-Package--valkey-server"}]}' \
+		| sed -e "s|@SPDX_CREATED@|$SPDX_CREATED|g" -e "s|@SPDX_UUID@|$SPDX_UUID|g" > /usr/local/valkey.spdx.json
 
 FROM base
 
-ENV VALKEY_VERSION 9.2.2
+LABEL org.opencontainers.image.source="https://github.com/valkey-io/valkey"
 
 # add our user and group first to make sure their IDs get assigned consistently, regardless of whatever dependencies get added
 RUN set -eux; \
@@ -91,20 +115,27 @@ RUN set -eux; \
 		setpriv \
 		openssl \
 		libgcc \
+		# add tini to act as PID 1 and reap orphaned/zombie processes
+		tini \
 	;
+
+# set after the user and runtime dependency layers so a version bump does not invalidate them
+ENV VALKEY_VERSION 9.2.2
 
 # Install valkey built earlier
 COPY --from=build /usr/local /usr/local
 RUN mkdir /data && \
 	chown valkey:valkey /data && \
+	chmod 1777 /data && \
 	mkdir -p /run/valkey && \
 	chown valkey:valkey /run/valkey && \
+	chmod 1777 /run/valkey && \
 	valkey-cli --version && \
 	valkey-server --version
 WORKDIR /data
 
 COPY docker-entrypoint.sh /usr/local/bin/
-ENTRYPOINT ["docker-entrypoint.sh"]
+ENTRYPOINT ["tini", "--", "docker-entrypoint.sh"]
 
 EXPOSE 6379
 CMD ["valkey-server"]
