@@ -5,7 +5,7 @@ LABEL org.opencontainers.image.source=https://github.com/rust-lang/docker-rust
 ENV RUSTUP_HOME=/usr/local/rustup \
     CARGO_HOME=/usr/local/cargo \
     PATH=/usr/local/cargo/bin:$PATH \
-    RUST_VERSION=1.99.1
+    RUST_VERSION=1.100.1
 
 RUN set -eux; \
     \
@@ -35,6 +35,10 @@ RUN set -eux; \
             rustArch='i686-unknown-linux-gnu'; \
             rustupSha256='ef58377096e940ed8ba0d7f8841e6d125922d9d218e04897a05b7f667cf6f5c5'; \
             ;; \
+        'loong64') \
+            rustArch='loongarch64-unknown-linux-gnu'; \
+            rustupSha256='5bb6b00ef4790882169481d6a6c741cfec3c8353f8ffcbc1d3c7dea7ded794a3'; \
+            ;; \
         'ppc64el') \
             rustArch='powerpc64le-unknown-linux-gnu'; \
             rustupSha256='d5b321db031525fbee38b736846f07a16df22b354a1964bbb79ff83495dbc0c9'; \
@@ -46,10 +50,6 @@ RUN set -eux; \
         'riscv64') \
             rustArch='riscv64gc-unknown-linux-gnu'; \
             rustupSha256='e4a960952692ac3dfb5fa4f74e593517241b83e43a93fbdcf2213c811748f1ae'; \
-            ;; \
-        'loong64') \
-            rustArch='loongarch64-unknown-linux-gnu'; \
-            rustupSha256='5bb6b00ef4790882169481d6a6c741cfec3c8353f8ffcbc1d3c7dea7ded794a3'; \
             ;; \
         *) \
             echo >&2 "unsupported architecture: $arch"; \

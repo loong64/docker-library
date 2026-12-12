@@ -1,4 +1,4 @@
-FROM ghcr.io/loong64/alpine:3.24
+FROM ghcr.io/loong64/alpine:3.23
 
 LABEL org.opencontainers.image.source=https://github.com/rust-lang/docker-rust
 
@@ -10,7 +10,7 @@ RUN apk add --no-cache \
 ENV RUSTUP_HOME=/usr/local/rustup \
     CARGO_HOME=/usr/local/cargo \
     PATH=/usr/local/cargo/bin:$PATH \
-    RUST_VERSION=nightly
+    RUST_VERSION=1.100.1
 
 RUN set -eux; \
     \
@@ -24,13 +24,17 @@ RUN set -eux; \
             rustArch='aarch64-unknown-linux-musl'; \
             rustupSha256='956deacdc27ab82ae7ac821d5d3e9e95e4795d476d17efe99743bb8531ca1031'; \
             ;; \
+        'loongarch64') \
+            rustArch='loongarch64-unknown-linux-musl'; \
+            rustupSha256='5990d16c1f283049dbe444d2f42b1838cc418e5d34873ad90380be309e68ee08'; \
+            ;; \
         'ppc64le') \
             rustArch='powerpc64le-unknown-linux-musl'; \
             rustupSha256='334e1e79626a20a31f5cbc4d16e0386b280cc77e46da90bf5db68045b2012a74'; \
             ;; \
-        'loongarch64') \
-            rustArch='loongarch64-unknown-linux-musl'; \
-            rustupSha256='5990d16c1f283049dbe444d2f42b1838cc418e5d34873ad90380be309e68ee08'; \
+        'riscv64') \
+            rustArch='riscv64gc-unknown-linux-musl'; \
+            rustupSha256='3d87288288b166938b770e86a96f412b21413465b093ebee1efa71c6b9efd294'; \
             ;; \
         *) \
             echo >&2 "unsupported architecture: $arch"; \
