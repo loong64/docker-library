@@ -13,8 +13,7 @@ jobs:
       matrix:
         name: [buildpack-deps]
         os: [debian]
-        suite: [trixie]
-        # suite: [trixie, forky]
+        suite: [trixie, forky]
 
     steps:
       - name: Prepare configuration
