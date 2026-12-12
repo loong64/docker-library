@@ -56,9 +56,9 @@ jobs:
           echo "minor_version=${minor_version}" >> $GITHUB_ENV
 
           version=${{ matrix.branch }}
-          image_tag=${version}-alpine3.23-slim
-          minor_image_tag=${minor_version}-alpine3.23-slim
-          full_image_tag=${full_version}-alpine3.23-slim
+          image_tag=${version}-alpine3.24-slim
+          minor_image_tag=${minor_version}-alpine3.24-slim
+          full_image_tag=${full_version}-alpine3.24-slim
 
           echo "image_tag=${image_tag}" >> $GITHUB_ENV
           echo "minor_image_tag=${minor_image_tag}" >> $GITHUB_ENV
@@ -132,7 +132,7 @@ jobs:
               full_image_tag=${full_version}-trixie
               ;;
             alpine)
-              alpine_version="alpine3.23"
+              alpine_version="alpine3.24"
               image_tag=${version}-${alpine_version}
               minor_image_tag=${minor_version}-${alpine_version}
               full_image_tag=${full_version}-${alpine_version}
@@ -226,7 +226,7 @@ jobs:
               full_image_tag=${full_version}-trixie
               ;;
             alpine*)
-              alpine_version="alpine3.23"
+              alpine_version="alpine3.24"
               image_tag=${version}-${alpine_version}
               minor_image_tag=${minor_version}-${alpine_version}
               full_image_tag=${full_version}-${alpine_version}
