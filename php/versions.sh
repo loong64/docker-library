@@ -94,16 +94,16 @@ for version in "${versions[@]}"; do
 					# order here controls the order of the library/ file
 					(
 						"trixie",
-						"bookworm",
+						"alpine3.25",
 						"alpine3.24",
-						"alpine3.23",
 						empty
 					) as $suite
 					| (
 						"cli",
 						"apache",
 						"fpm",
-						(if env.rcVersion | IN("8.2", "8.3", "8.4", "8.5") then "zts" else empty end),
+						(if IN(env.rcVersion; "8.2", "8.3", "8.4", "8.5") then "zts" else empty end),
+						(if IN(env.rcVersion; "8.6") then "nts" else empty end),
 						empty
 					) as $variant
 					| if $suite | startswith("alpine") and $variant == "apache" then empty else
