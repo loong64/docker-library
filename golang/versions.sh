@@ -10,7 +10,6 @@ potentiallySupportedArches=(
 	arm64v8
 	i386
 	loong64
-	mips64le
 	ppc64le
 	riscv64
 	s390x
@@ -105,7 +104,8 @@ for version in "${versions[@]}"; do
 					# ... so we use GitHub's "atom feeds" endpoint instead, which if you ask for JSON, gives back JSON 😄
 					wget -qO- --header 'Accept: application/json' "https://github.com/golang/go/commits/$commit.atom" \
 						| jq -r '
-							.payload.commitGroups[].commits[]
+							..
+							| .commits?[]?
 							| first([ .committedDate, .authoredDate ] | sort | reverse[]) as $date
 							| "\(.oid) \($date)"
 							| @sh
@@ -239,8 +239,8 @@ for version in "${versions[@]}"; do
 			"trixie",
 			"forky",
 			(
+				"3.25",
 				"3.24",
-				"3.23",
 				empty
 			| "alpine" + .)
 		],

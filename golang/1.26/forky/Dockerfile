@@ -35,10 +35,6 @@ RUN set -eux; \
 			url='https://dl.google.com/go/go1.26.12.linux-loong64.tar.gz'; \
 			sha256='c2d6af05936d8bd2800f18e2e4d8c226baf063d6db14518c9627ffa2aea0fe04'; \
 			;; \
-		'mips64el') \
-			url='https://dl.google.com/go/go1.26.12.linux-mips64le.tar.gz'; \
-			sha256='63c8899251361d02e05e7567f4bb306e5039232771226db029a119c687eb383f'; \
-			;; \
 		'ppc64el') \
 			url='https://dl.google.com/go/go1.26.12.linux-ppc64le.tar.gz'; \
 			sha256='8e4067a1923b4410b7b988850276c150d35305bc771bbab49328c53723f8b304'; \
@@ -116,7 +112,7 @@ RUN set -eux; \
 		gcc \
 		libc6-dev \
 		make \
-		pkg-config \
+		pkgconf \
 	; \
 # go depends on "gold" explicitly on arm64
 # https://github.com/docker-library/golang/issues/570 (go depends on "gold" explicitly on arm64)

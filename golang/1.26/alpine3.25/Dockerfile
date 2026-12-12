@@ -4,11 +4,11 @@
 # PLEASE DO NOT EDIT IT DIRECTLY.
 #
 
-FROM ghcr.io/loong64/alpine:3.23 AS build
+FROM ghcr.io/loong64/alpine:3.25 AS build
 
 ENV PATH /usr/local/go/bin:$PATH
 
-ENV GOLANG_VERSION 1.25.14
+ENV GOLANG_VERSION 1.26.12
 
 RUN set -eux; \
 	now="$(date '+%s')"; \
@@ -22,40 +22,40 @@ RUN set -eux; \
 	url=; \
 	case "$arch" in \
 		'x86_64') \
-			url='https://dl.google.com/go/go1.25.14.linux-amd64.tar.gz'; \
-			sha256='a21ae5633a269bcd7e90cf767e48225633795e99d831742cbf3397064fee7712'; \
+			url='https://dl.google.com/go/go1.26.12.linux-amd64.tar.gz'; \
+			sha256='625e6b3f7170876645a980a9c5813c1bba8b3182ba2d06f002b8dcbb599b9f1f'; \
 			;; \
 		'armhf') \
-			url='https://dl.google.com/go/go1.25.14.linux-armv6l.tar.gz'; \
-			sha256='1a1ba3cbd52774c7c96bdd380d36fa626276aad560a7f2c6075c7648c65c209c'; \
+			url='https://dl.google.com/go/go1.26.12.linux-armv6l.tar.gz'; \
+			sha256='b74cda955e76d84e418ab126fb8f2c4deeecb182230e36e5e33851d316d9f5b7'; \
 			;; \
 		'armv7') \
-			url='https://dl.google.com/go/go1.25.14.linux-armv6l.tar.gz'; \
-			sha256='1a1ba3cbd52774c7c96bdd380d36fa626276aad560a7f2c6075c7648c65c209c'; \
+			url='https://dl.google.com/go/go1.26.12.linux-armv6l.tar.gz'; \
+			sha256='b74cda955e76d84e418ab126fb8f2c4deeecb182230e36e5e33851d316d9f5b7'; \
 			;; \
 		'aarch64') \
-			url='https://dl.google.com/go/go1.25.14.linux-arm64.tar.gz'; \
-			sha256='9bf234ea70ffec9347fdf6b22ce4add51717d3386a38a441e8c8743fceb5eaee'; \
+			url='https://dl.google.com/go/go1.26.12.linux-arm64.tar.gz'; \
+			sha256='f9d17b1a3568a74cf5ff519f43de64dd6b90460fb0fc875324b3df8aba991428'; \
 			;; \
 		'x86') \
-			url='https://dl.google.com/go/go1.25.14.linux-386.tar.gz'; \
-			sha256='01bf2deec04c2aac92811fd0f6344ae247d86629c2498ba72897a85268a6566a'; \
+			url='https://dl.google.com/go/go1.26.12.linux-386.tar.gz'; \
+			sha256='27c90290e0dd678741bf3d517e2b7b846b1e4e1239dd6e58ac26064f7e93239a'; \
 			;; \
 		'loongarch64') \
-			url='https://dl.google.com/go/go1.25.14.linux-loong64.tar.gz'; \
-			sha256='e71033e2c66d95fd12dacf4c4ec7fecee3428eab1b75b27f89b8c5b2d521d734'; \
+			url='https://dl.google.com/go/go1.26.12.linux-loong64.tar.gz'; \
+			sha256='c2d6af05936d8bd2800f18e2e4d8c226baf063d6db14518c9627ffa2aea0fe04'; \
 			;; \
 		'ppc64le') \
-			url='https://dl.google.com/go/go1.25.14.linux-ppc64le.tar.gz'; \
-			sha256='92a736ac494f4e137a719f986c615c57597d382f90f0988aa2ad80f073c43477'; \
+			url='https://dl.google.com/go/go1.26.12.linux-ppc64le.tar.gz'; \
+			sha256='8e4067a1923b4410b7b988850276c150d35305bc771bbab49328c53723f8b304'; \
 			;; \
 		'riscv64') \
-			url='https://dl.google.com/go/go1.25.14.linux-riscv64.tar.gz'; \
-			sha256='c47a1bd1ca1fef087920c9a5d648af77a90071f5af305b6e4c426a3dea982983'; \
+			url='https://dl.google.com/go/go1.26.12.linux-riscv64.tar.gz'; \
+			sha256='8894082f552e989c102fff81ad206a5ee7afcd436e31fc20dbb32cdff42f7954'; \
 			;; \
 		's390x') \
-			url='https://dl.google.com/go/go1.25.14.linux-s390x.tar.gz'; \
-			sha256='2ddd75feb93aea99bbb1fed08b0eddf2a54601571e4c198e9ba170e26a0d075d'; \
+			url='https://dl.google.com/go/go1.26.12.linux-s390x.tar.gz'; \
+			sha256='92421d83e1b15eb3fc18cd2028aaebaff77cf22ece79e8bd6b608d584f19f4f8'; \
 			;; \
 		*) echo >&2 "error: unsupported architecture '$arch' (likely packaging update needed)"; exit 1 ;; \
 	esac; \
@@ -114,11 +114,11 @@ RUN set -eux; \
 	[ "$SOURCE_DATE_EPOCH" = "$epoch" ]; \
 	find /target -newer /target/usr/local/go -exec sh -c 'ls -ld "$@" && exit "$#"' -- '{}' +
 
-FROM ghcr.io/loong64/alpine:3.23
+FROM ghcr.io/loong64/alpine:3.25
 
 RUN apk add --no-cache ca-certificates
 
-ENV GOLANG_VERSION 1.25.14
+ENV GOLANG_VERSION 1.26.12
 
 # don't auto-upgrade the gotoolchain
 # https://github.com/docker-library/golang/issues/472

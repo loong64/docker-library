@@ -4,58 +4,64 @@
 # PLEASE DO NOT EDIT IT DIRECTLY.
 #
 
-FROM ghcr.io/loong64/buildpack-deps:trixie-scm AS build
+FROM ghcr.io/loong64/alpine:3.25 AS build
 
 ENV PATH /usr/local/go/bin:$PATH
 
-ENV GOLANG_VERSION 1.25.14
+ENV GOLANG_VERSION 1.27.5
 
 RUN set -eux; \
 	now="$(date '+%s')"; \
-	arch="$(dpkg --print-architecture)"; arch="${arch##*-}"; \
+	apk add --no-cache --virtual .fetch-deps \
+		ca-certificates \
+		gnupg \
+# busybox's "tar" doesn't handle directory mtime correctly, so our SOURCE_DATE_EPOCH lookup doesn't work (the mtime of "/usr/local/go" always ends up being the extraction timestamp)
+		tar \
+	; \
+	arch="$(apk --print-arch)"; \
 	url=; \
 	case "$arch" in \
-		'amd64') \
-			url='https://dl.google.com/go/go1.25.14.linux-amd64.tar.gz'; \
-			sha256='a21ae5633a269bcd7e90cf767e48225633795e99d831742cbf3397064fee7712'; \
+		'x86_64') \
+			url='https://dl.google.com/go/go1.27.5.linux-amd64.tar.gz'; \
+			sha256='174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91'; \
 			;; \
 		'armhf') \
-			url='https://dl.google.com/go/go1.25.14.linux-armv6l.tar.gz'; \
-			sha256='1a1ba3cbd52774c7c96bdd380d36fa626276aad560a7f2c6075c7648c65c209c'; \
+			url='https://dl.google.com/go/go1.27.5.linux-armv6l.tar.gz'; \
+			sha256='405cb7f96e3be002c3751cff0ee4ac18a64358e3bb7c4a33321e91efbaca8b66'; \
 			;; \
-		'arm64') \
-			url='https://dl.google.com/go/go1.25.14.linux-arm64.tar.gz'; \
-			sha256='9bf234ea70ffec9347fdf6b22ce4add51717d3386a38a441e8c8743fceb5eaee'; \
+		'armv7') \
+			url='https://dl.google.com/go/go1.27.5.linux-armv6l.tar.gz'; \
+			sha256='405cb7f96e3be002c3751cff0ee4ac18a64358e3bb7c4a33321e91efbaca8b66'; \
 			;; \
-		'i386') \
-			url='https://dl.google.com/go/go1.25.14.linux-386.tar.gz'; \
-			sha256='01bf2deec04c2aac92811fd0f6344ae247d86629c2498ba72897a85268a6566a'; \
+		'aarch64') \
+			url='https://dl.google.com/go/go1.27.5.linux-arm64.tar.gz'; \
+			sha256='6646f0fca41f88090aef3ebbfc2b93a80b33c329f16f8a140302809eea0ebbdb'; \
 			;; \
-		'loong64') \
-			url='https://dl.google.com/go/go1.25.14.linux-loong64.tar.gz'; \
-			sha256='e71033e2c66d95fd12dacf4c4ec7fecee3428eab1b75b27f89b8c5b2d521d734'; \
+		'x86') \
+			url='https://dl.google.com/go/go1.27.5.linux-386.tar.gz'; \
+			sha256='55e419f43a03c4e560658ffc0ba28b4c7c1e0b7b609305bfc3afebf0f996e1c1'; \
 			;; \
-		'mips64el') \
-			url='https://dl.google.com/go/go1.25.14.linux-mips64le.tar.gz'; \
-			sha256='fab9241e39d8248b21c572f1b2e5691970e780658e499f7263ca30bcd0611c78'; \
+		'loongarch64') \
+			url='https://dl.google.com/go/go1.27.5.linux-loong64.tar.gz'; \
+			sha256='c0adcc7dac98c56e33c4f988a740fe25e87366ea7d4954a489da968238910cae'; \
 			;; \
-		'ppc64el') \
-			url='https://dl.google.com/go/go1.25.14.linux-ppc64le.tar.gz'; \
-			sha256='92a736ac494f4e137a719f986c615c57597d382f90f0988aa2ad80f073c43477'; \
+		'ppc64le') \
+			url='https://dl.google.com/go/go1.27.5.linux-ppc64le.tar.gz'; \
+			sha256='2583e61e6f328806a95eada232b016ef845e8ee0623c71d796873a6da2fe4085'; \
 			;; \
 		'riscv64') \
-			url='https://dl.google.com/go/go1.25.14.linux-riscv64.tar.gz'; \
-			sha256='c47a1bd1ca1fef087920c9a5d648af77a90071f5af305b6e4c426a3dea982983'; \
+			url='https://dl.google.com/go/go1.27.5.linux-riscv64.tar.gz'; \
+			sha256='ee1248d3a7674e01d2d28845a7a81c7e8b00d7ce5552043c2ed51363fdb27097'; \
 			;; \
 		's390x') \
-			url='https://dl.google.com/go/go1.25.14.linux-s390x.tar.gz'; \
-			sha256='2ddd75feb93aea99bbb1fed08b0eddf2a54601571e4c198e9ba170e26a0d075d'; \
+			url='https://dl.google.com/go/go1.27.5.linux-s390x.tar.gz'; \
+			sha256='8c5e9f9734743ec4a34ff91fd3fb6a86343b889d3f28fda409917f1c6e946fa3'; \
 			;; \
 		*) echo >&2 "error: unsupported architecture '$arch' (likely packaging update needed)"; exit 1 ;; \
 	esac; \
 	\
 	wget -O go.tgz.asc "$url.asc"; \
-	wget -O go.tgz "$url" --progress=dot:giga; \
+	wget -O go.tgz "$url"; \
 	echo "$sha256 *go.tgz" | sha256sum -c -; \
 	\
 # https://github.com/golang/go/issues/14739#issuecomment-324767697
@@ -80,7 +86,7 @@ RUN set -eux; \
 # sanity check (detected value should be older than our wall clock)
 	[ "$SOURCE_DATE_EPOCH" -lt "$now" ]; \
 	\
-	if [ "$arch" = 'armhf' ]; then \
+	if [ "$arch" = 'armv7' ]; then \
 		[ -s /usr/local/go/go.env ]; \
 		before="$(go env GOARM)"; [ "$before" != '7' ]; \
 		{ \
@@ -99,6 +105,8 @@ RUN set -eux; \
 	ln -svfT /target/usr/local/go /usr/local/go; \
 	touch -t "$touchy" /target/usr/local /target/usr /target; \
 	\
+	apk del --no-network .fetch-deps; \
+	\
 # smoke test
 	go version; \
 # make sure our reproducibile timestamp is probably still correct (best-effort inline reproducibility test)
@@ -106,31 +114,11 @@ RUN set -eux; \
 	[ "$SOURCE_DATE_EPOCH" = "$epoch" ]; \
 	find /target -newer /target/usr/local/go -exec sh -c 'ls -ld "$@" && exit "$#"' -- '{}' +
 
-FROM ghcr.io/loong64/buildpack-deps:trixie-scm
+FROM ghcr.io/loong64/alpine:3.25
 
-# install cgo-related dependencies
-RUN set -eux; \
-	apt-get update; \
-	apt-get install -y --no-install-recommends \
-		g++ \
-		gcc \
-		libc6-dev \
-		make \
-		pkg-config \
-	; \
-# go depends on "gold" explicitly on arm64
-# https://github.com/docker-library/golang/issues/570 (go depends on "gold" explicitly on arm64)
-# https://github.com/golang/go/issues/22040
-# ... and as of trixie, "gold" is removed from the "binutils" package:
-# > WARNING: gold is being removed from binutils, and is deprecated upstream.
-# (and available as "binutils-gold" which is also a virtual on bookworm so we can reasonably be explicit everywhere)
-	dpkgArch="$(dpkg --print-architecture)"; \
-	if [ "$dpkgArch" = 'arm64' ]; then \
-		apt-get install -y --no-install-recommends binutils-gold; \
-	fi; \
-	rm -rf /var/lib/apt/lists/*
+RUN apk add --no-cache ca-certificates
 
-ENV GOLANG_VERSION 1.25.14
+ENV GOLANG_VERSION 1.27.5
 
 # don't auto-upgrade the gotoolchain
 # https://github.com/docker-library/golang/issues/472
