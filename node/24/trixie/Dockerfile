@@ -23,6 +23,7 @@ RUN ARCH= && dpkgArch="$(dpkg --print-architecture)" \
     108F52B48DB57BB0CC439B2997B01419BD92F80A \
     655F3B5C1FB3FA8D1A0CA6BDE4A7D232B936D2FD \
     A363A499291CBBC940DD62E41F10027AF002F8B0 \
+    F806E8C4741675050854E1E33617A873C05597AD \
   ; do \
       { gpg --batch --keyserver hkps://keys.openpgp.org --recv-keys "$key" && gpg --batch --fingerprint "$key"; } || \
       { gpg --batch --keyserver keyserver.ubuntu.com --recv-keys "$key" && gpg --batch --fingerprint "$key"; } ; \
