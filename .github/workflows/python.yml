@@ -28,7 +28,7 @@ jobs:
       fail-fast: false
       matrix:
         name: ['python']
-        suite: ['trixie', 'slim-trixie', 'alpine3.25', 'alpine3.25']
+        suite: ['trixie', 'slim-trixie', 'alpine3.24', 'alpine3.25']
         version: ['3.11', '3.12', '3.13', '3.14', '3.15']
         latest_version: ['3.15']
 
