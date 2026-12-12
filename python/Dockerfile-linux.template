@@ -25,14 +25,15 @@ FROM ghcr.io/loong64/buildpack-deps:{{ env.variant }}
 # ensure local python is preferred over distribution python
 ENV PATH /usr/local/bin:$PATH
 
-{{ if rcVersion | IN("3.11", "3.12") then ( -}}
-{{ # only set LANG on versions less than 3.13 -}}
 # cannot remove LANG even though https://bugs.python.org/issue19846 is fixed
+# - embedded interpreters (uWSGI, mod_wsgi, etc) skip locale coercion and UTF-8 mode before Python 3.15, so they fall back to ASCII
+# - musl (alpine) never gets LC_CTYPE set, so anything that reads locale environment variables (babel) finds none
 # last attempted removal of LANG broke many users:
 # https://github.com/docker-library/python/pull/570
+# embedded interpreter reproducer (fails with UnicodeEncodeError without LANG on 3.14 and earlier, needs a non-slim Debian variant for gcc):
+# docker run --rm --env LANG= python:{{ env.version }} sh -c 'printf "#include <Python.h>\nint main(){Py_Initialize();PyRun_SimpleString(\"print(chr(252),flush=True)\");}" | gcc -x c - $(python3-config --embed --cflags --ldflags) && ./a.out'
 ENV LANG C.UTF-8
 
-{{ ) else "" end -}}
 # runtime dependencies
 {{ if is_alpine then ( -}}
 RUN set -eux; \
@@ -120,6 +121,11 @@ RUN set -eux; \
 		if IN(env.version; "3.11", "3.12", "3.13") then empty else
 			"zstd-dev"
 		end,
+		if IN(env.version; "3.11", "3.12", "3.13", "3.14") then empty else
+			# https://github.com/docker-library/python/issues/1136
+			# https://github.com/python/cpython/issues/115119
+			"mpdecimal-dev"
+		end,
 		empty
 	else
 		if is_slim then
@@ -148,6 +154,11 @@ RUN set -eux; \
 		else empty end,
 		if IN(env.version; "3.11", "3.12", "3.13") then empty else
 			"libzstd-dev"
+		end,
+		if IN(env.version; "3.11", "3.12", "3.13", "3.14") then empty elif env.variant | contains("bookworm") then empty else
+			# https://github.com/docker-library/python/issues/1136
+			# https://github.com/python/cpython/issues/115119
+			"libmpdec-dev"
 		end,
 		empty
 	end
@@ -190,20 +201,18 @@ RUN set -eux; \
 	rm python.tar.xz; \
 	\
 	cd /usr/src/python; \
-	case "$PYTHON_VERSION" in \
-		3.9.*|3.10.*|3.11.*) \
-			# Add platform triplets for 64-bit LoongArch (LA64), See: https://github.com/python/cpython/pull/30939
-			wget -O - https://github.com/loong64/docker-library/raw/refs/heads/main/python/Add-platform-triplets-for-64-bit-LoongArch.patch | patch -p1; \
-			;; \
-	esac; \
+{{ if env.version == "3.11" then ( -}}
+	# Add platform triplets for 64-bit LoongArch (LA64), See: https://github.com/python/cpython/pull/30939
+	wget -O - https://github.com/loong64/docker-library/raw/refs/heads/main/python/Add-platform-triplets-for-64-bit-LoongArch.patch | patch -p1; \
+{{ ) else "" end -}}
 	gnuArch="$(dpkg-architecture --query DEB_BUILD_GNU_TYPE)"; \
 	./configure \
 		--build="$gnuArch" \
 		--enable-loadable-sqlite-extensions \
 {{
 	# https://github.com/docker-library/python/pull/980 (fixing PGO runs tests that fail, but shouldn't)
-	# https://github.com/python/cpython/issues/90548 (alpine failures; not likely to be fixed any time soon)
-	if is_alpine then "" else (
+	# https://github.com/python/cpython/issues/90548 (alpine failures; fixed in 3.14 and not backported, so 3.13 and older still fail PGO runs on musl, especially test_re's locale tests)
+	if is_alpine and IN(rcVersion; "3.11", "3.12", "3.13") then "" else (
 -}}
 		--enable-optimizations \
 {{ ) end -}}
@@ -212,6 +221,10 @@ RUN set -eux; \
 {{ # skip LTO on riscv64: https://github.com/docker-library/python/pull/935, https://github.com/docker-library/python/pull/1038 -}}
 		$(test "${gnuArch%%-*}" != 'riscv64' && echo '--with-lto') \
 		--with-ensurepip \
+{{ if env.version == "3.15" and (env.variant | contains("bookworm")) then ( -}}
+# https://github.com/docker-library/python/pull/1137#issuecomment-6180817683
+		--without-system-libmpdec \
+{{ ) else "" end -}}
 	; \
 	nproc="$(nproc)"; \
 {{ if is_alpine then ( -}}

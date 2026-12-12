@@ -11,10 +11,8 @@
     "variants": [
       "trixie",
       "slim-trixie",
-      "forky",
-      "slim-forky",
-      "alpine3.24",
-      "alpine3.23"
+      "alpine3.25",
+      "alpine3.24"
     ],
     "version": "3.11.18"
   },
@@ -27,10 +25,8 @@
     "variants": [
       "trixie",
       "slim-trixie",
-      "forky",
-      "slim-forky",
-      "alpine3.24",
-      "alpine3.23"
+      "alpine3.25",
+      "alpine3.24"
     ],
     "version": "3.12.16"
   },
@@ -43,10 +39,8 @@
     "variants": [
       "trixie",
       "slim-trixie",
-      "forky",
-      "slim-forky",
-      "alpine3.24",
-      "alpine3.23"
+      "alpine3.25",
+      "alpine3.24"
     ],
     "version": "3.13.18"
   },
@@ -56,16 +50,15 @@
         "sha256": "700b6544c39dab58dcde2d9358e77a3408995aa1bf9fa6eb51105432fe4e6335"
       },
       "windows": {
-        "sha256": "6151191bc5710e215e92edd214056313415330105e563c8028b78054539dabae"
+        "sha256": "6151191bc5710e215e92edd214056313415330105e563c8028b78054539dabae",
+        "url": "https://www.python.org/ftp/python/3.14.11/python-3.14.11-amd64.exe"
       }
     },
     "variants": [
       "trixie",
       "slim-trixie",
-      "forky",
-      "slim-forky",
-      "alpine3.24",
-      "alpine3.23"
+      "alpine3.25",
+      "alpine3.24"
     ],
     "version": "3.14.11"
   },
@@ -75,16 +68,15 @@
         "sha256": "56662f9aa410e0477977b21dcda5f81884e5e0083c915e7259d2f4ccde4fb1a8"
       },
       "windows": {
-        "sha256": "fe13ff24929b14629d05df373260205465162c847e940ecd00afe7a30b182403"
+        "sha256": "fe13ff24929b14629d05df373260205465162c847e940ecd00afe7a30b182403",
+        "url": "https://www.python.org/ftp/python/3.15.3/python-3.15.3-amd64.exe"
       }
     },
     "variants": [
       "trixie",
       "slim-trixie",
-      "forky",
-      "slim-forky",
-      "alpine3.24",
-      "alpine3.23"
+      "alpine3.25",
+      "alpine3.24"
     ],
     "version": "3.15.3"
   }
