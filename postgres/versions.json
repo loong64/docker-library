@@ -1,6 +1,6 @@
 {
   "19": {
-    "alpine": "3.24",
+    "alpine": "3.25",
     "debian": "trixie",
     "trixie": {
       "version": "19.0-2.pgdg13+1",
@@ -13,15 +13,15 @@
     },
     "variants": [
       "trixie",
-      "alpine3.24",
-      "alpine3.23"
+      "alpine3.25",
+      "alpine3.24"
     ],
     "version": "19.0",
     "sha256": "a89fd70efbad6a08c7dbed8d4872e3af30170d9e5ca9dc7906523be95b4e692d",
     "major": 19
   },
   "18": {
-    "alpine": "3.24",
+    "alpine": "3.25",
     "debian": "trixie",
     "trixie": {
       "version": "18.7-1.pgdg13+5",
@@ -34,15 +34,15 @@
     },
     "variants": [
       "trixie",
-      "alpine3.24",
-      "alpine3.23"
+      "alpine3.25",
+      "alpine3.24"
     ],
     "version": "18.7",
     "sha256": "441dfae4280cae3e0425e5f876f80559fb0731c140f1aae22b3e5a54d0411bfd",
     "major": 18
   },
   "17": {
-    "alpine": "3.24",
+    "alpine": "3.25",
     "debian": "trixie",
     "trixie": {
       "version": "17.12-1.pgdg13+1",
@@ -55,15 +55,15 @@
     },
     "variants": [
       "trixie",
-      "alpine3.24",
-      "alpine3.23"
+      "alpine3.25",
+      "alpine3.24"
     ],
     "version": "17.12",
     "sha256": "9cf136a703d8ee2f83465c43be4e9e8e7930c82b0bfba13be7e2537be769ac55",
     "major": 17
   },
   "16": {
-    "alpine": "3.24",
+    "alpine": "3.25",
     "debian": "trixie",
     "trixie": {
       "version": "16.16-1.pgdg13+1",
@@ -76,15 +76,15 @@
     },
     "variants": [
       "trixie",
-      "alpine3.24",
-      "alpine3.23"
+      "alpine3.25",
+      "alpine3.24"
     ],
     "version": "16.16",
     "sha256": "9d5cd8633043b75740d5d59749c6b7365e6aeb53c47098b1a5e80bb18f87881a",
     "major": 16
   },
   "15": {
-    "alpine": "3.24",
+    "alpine": "3.25",
     "debian": "trixie",
     "trixie": {
       "version": "15.20-1.pgdg13+1",
@@ -97,32 +97,11 @@
     },
     "variants": [
       "trixie",
-      "alpine3.24",
-      "alpine3.23"
+      "alpine3.25",
+      "alpine3.24"
     ],
     "version": "15.20",
     "sha256": "30e65cbbb771a39b553ed2df7e65622e65647aed55dbc19bd0fe853ff0a08442",
     "major": 15
-  },
-  "14": {
-    "alpine": "3.24",
-    "debian": "trixie",
-    "trixie": {
-      "version": "14.25-1.pgdg13+1",
-      "arches": [
-        "amd64",
-        "arm64",
-        "loong64",
-        "ppc64el"
-      ]
-    },
-    "variants": [
-      "trixie",
-      "alpine3.24",
-      "alpine3.23"
-    ],
-    "version": "14.25",
-    "sha256": "09af980eb3a5d0a8ad7a34b95031b1988bbcd430c87700a62d6234c0ed97ae4c",
-    "major": 14
   }
 }
