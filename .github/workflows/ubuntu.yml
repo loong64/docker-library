@@ -1,0 +1,278 @@
+name: Ubuntu Artifacts
+
+on:
+  schedule:
+    - cron: '0 0 1 * *'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Prepare configuration
+        run: |
+          wget -qO- https://github.com/google/go-containerregistry/releases/latest/download/go-containerregistry_Linux_x86_64.tar.gz | sudo tar -xzf - -C /usr/local/bin/ crane
+          sudo chmod +x /usr/local/bin/crane
+          sudo chown root:root /usr/local/bin/crane
+
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Setup Git
+        run: |
+          git config --global user.name "${GITHUB_ACTOR}"
+          git config --global user.email "${GITHUB_ACTOR}@users.noreply.github.com"
+
+      - name: Checkout code for ubuntu-base
+        uses: actions/checkout@v6
+        with:
+          repository: loong64/ubuntu-base
+          ref: patch_loong64
+          path: ubuntu-base
+          token: ${{ secrets.GH_TOKEN }}
+
+      - name: Setup rockcraft
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            debootstrap \
+            distro-info \
+            python3-apt \
+            python3-venv \
+            snapd \
+            umoci \
+            skopeo
+
+          # register loongarch64 binfmt for chroot
+          sudo systemctl enable --now snapd.socket snapd.service || true
+          ls /proc/sys/fs/binfmt_misc/qemu-loongarch64
+
+          # ubuntu-latest (24.04) debootstrap lacks the resolute suite script
+          if [ ! -f /usr/share/debootstrap/scripts/resolute ]; then
+            wget -qO /tmp/debootstrap.deb \
+              https://archive.ubuntu.com/ubuntu/pool/main/d/debootstrap/debootstrap_1.0.142ubuntu1_all.deb
+            sudo apt-get install -y /tmp/debootstrap.deb
+          fi
+
+          python3 -m venv "$HOME/rockcraft-venv"
+          "$HOME/rockcraft-venv/bin/pip" install -q --upgrade pip
+          "$HOME/rockcraft-venv/bin/pip" install -q "git+https://github.com/canonical/rockcraft.git@1.22.2"
+
+          SITE="$HOME/rockcraft-venv/lib/$(python3 -c 'import sys; print("python%d.%d" % sys.version_info[:2])')/site-packages"
+          cp -r /usr/lib/python3/dist-packages/apt "$SITE/"
+          cp /usr/lib/python3/dist-packages/apt_pkg*.so "$SITE/"
+          cp /usr/lib/python3/dist-packages/apt_inst*.so "$SITE/" 2>/dev/null || true
+
+          # rockcraft/craft-platforms/craft-parts do not know loong64 yet
+          sed -i '/^    RISCV64 = "riscv64"$/{p;s/RISCV64 = "riscv64"/LOONG64 = "loong64"/}' "$SITE/craft_platforms/_architectures.py"
+          sed -i '/^_ARCH_TRANSLATIONS_DEB_TO_PLATFORM = {$/,/^}$/{/^    "riscv64": "riscv64",$/{p;s/"riscv64": "riscv64",/"loong64": "loongarch64",/}}' "$SITE/craft_platforms/_architectures.py"
+          sed -n '/^    "riscv64": ArchitectureMapping($/,/^    ),$/p' "$SITE/rockcraft/architectures.py" | sed 's/riscv64/loong64/g; s/RISC-V/LoongArch/g; s/RISCV/LoongArch/g' > /tmp/loong64-arch-block
+          sed -i '/^    "riscv64": ArchitectureMapping($/,/^    ),$/{
+            /^    ),$/r /tmp/loong64-arch-block
+          }' "$SITE/rockcraft/architectures.py"
+          sed -i '/^    "riscv64": "riscv64-linux-gnu",$/{p;s/"riscv64": "riscv64-linux-gnu",/"loong64": "loongarch64-linux-gnu",/}' "$SITE/craft_parts/infos.py"
+          sed -i '/^    def _validate_build_plan(self) -> None:$/a\        import os\n        if os.environ.get("ROCKCRAFT_ALLOW_HOST_BASE_MISMATCH") == "1":\n            return' "$SITE/craft_application/services/lifecycle.py"
+
+      - name: Build ubuntu
+        run: |
+          serial=$(date -u "+%Y%m%d")
+          cd ubuntu-base
+          make RELEASE=26.04 SUITE=resolute SERIAL="${serial}"
+          sudo env \
+            PATH="$HOME/rockcraft-venv/bin:$PATH" \
+            HOME="$HOME" \
+            ROCKCRAFT_ALLOW_HOST_BASE_MISMATCH=1 \
+            "$HOME/rockcraft-venv/bin/rockcraft" pack --destructive-mode --platform loong64
+          ls -lh ubuntu_26.04_loong64.rock
+          echo "serial=${serial}" >> "$GITHUB_ENV"
+
+      - name: Extract ubuntu-base artifacts
+        run: |
+          set -euo pipefail
+          WORK=/tmp/ubuntu-publish
+          rm -rf "$WORK"
+          mkdir -p "$WORK/oci" "$WORK/artifacts"
+
+          tar -xf ubuntu-base/ubuntu_26.04_loong64.rock -C "$WORK/oci"
+
+          # per-arch OCI layout uses a single-manifest index
+          jq '{schemaVersion: 2, manifests: [.manifests[0] | {mediaType, digest, size}]}' \
+            "$WORK/oci/index.json" > "$WORK/oci/index.json.new"
+          mv "$WORK/oci/index.json.new" "$WORK/oci/index.json"
+
+          manifest_digest=$(jq -r '.manifests[0].digest' "$WORK/oci/index.json")
+          layer_digest=$(jq -r '.layers[0].digest' "$WORK/oci/blobs/sha256/${manifest_digest#sha256:}")
+          cp "$WORK/oci/blobs/sha256/${layer_digest#sha256:}" "$WORK/artifacts/rootfs.tar.gz"
+
+          mkdir -p "$WORK/rootfs"
+          tar -xzf "$WORK/artifacts/rootfs.tar.gz" -C "$WORK/rootfs"
+          sudo chroot "$WORK/rootfs" dpkg-query -W -f='${binary:Package}\t${Version}\n' | LC_ALL=C sort > "$WORK/artifacts/rootfs.manifest"
+
+      - name: Build combined OCI layout
+        run: |
+          set -euo pipefail
+          WORK=/tmp/ubuntu-publish
+          rm -rf "$WORK/oci-combined"
+          cp -a "$WORK/oci" "$WORK/oci-combined"
+
+          manifest=$(jq -c '.manifests[0]' "$WORK/oci-combined/index.json")
+          inner=$(jq -nc --argjson m "$manifest" '{
+            schemaVersion: 2,
+            mediaType: "application/vnd.oci.image.index.v1+json",
+            manifests: [$m + {platform: {architecture: "loong64", os: "linux"}}]
+          }')
+          inner_digest=$(printf '%s' "$inner" | sha256sum | cut -d' ' -f1)
+          printf '%s' "$inner" > "$WORK/oci-combined/blobs/sha256/$inner_digest"
+          inner_size=$(printf '%s' "$inner" | wc -c | tr -d ' ')
+
+          jq -nc --arg digest "sha256:$inner_digest" --argjson size "$inner_size" '{
+            schemaVersion: 2,
+            manifests: [{
+              mediaType: "application/vnd.oci.image.index.v1+json",
+              digest: $digest,
+              size: $size
+            }]
+          }' > "$WORK/oci-combined/index.json"
+
+      - name: Publish resolute-26.04 branch
+        run: |
+          set -euo pipefail
+          WORK=/tmp/ubuntu-publish
+          SERIAL="${serial}"
+          cd ubuntu-base
+
+          git push origin --delete resolute-26.04 || true
+          git branch -D resolute-26.04 || true
+          git checkout -b resolute-26.04
+
+          cp "$WORK/artifacts/rootfs.tar.gz" ubuntu-resolute-oci-loong64-root.tar.gz
+          cp "$WORK/artifacts/rootfs.manifest" ubuntu-resolute-oci-loong64-root.manifest
+          echo "SERIAL=${SERIAL}" > build-info.txt
+          git add ubuntu-resolute-oci-loong64-root.tar.gz ubuntu-resolute-oci-loong64-root.manifest build-info.txt
+          git commit -q -m "Update tarballs and manifests for ${SERIAL} resolute-26.04"
+          git push origin resolute-26.04
+
+      - name: Publish dist-loong64 branch
+        run: |
+          set -euo pipefail
+          WORK=/tmp/ubuntu-publish
+          SERIAL="${serial}"
+          cd ubuntu-base
+
+          git push origin --delete dist-loong64 || true
+          git branch -D dist-loong64 || true
+          git checkout --orphan dist-loong64
+          git rm -rf -q .
+
+          mkdir -p resolute
+          cp "$WORK/artifacts/rootfs.tar.gz" resolute/ubuntu-resolute-oci-loong64-root.tar.gz
+          cp "$WORK/artifacts/rootfs.manifest" resolute/ubuntu-resolute-oci-loong64-root.manifest
+          echo "SERIAL=${SERIAL}" > resolute/build-info.txt
+          cat > resolute/Dockerfile <<'EOD'
+          FROM scratch
+          ADD ubuntu-resolute-oci-loong64-root.tar.gz /
+          CMD ["bash"]
+          EOD
+          git add resolute
+          git commit -q -m "Update dist-loong64 for ${SERIAL} resolute"
+          git push origin dist-loong64
+
+      - name: Publish dist tag
+        run: |
+          set -euo pipefail
+          WORK=/tmp/ubuntu-publish
+          SERIAL="${serial}"
+          cd ubuntu-base
+
+          git branch -D dist-tag || true
+          git checkout --orphan dist-tag
+          git rm -rf -q .
+
+          mkdir -p oci
+          cp -a "$WORK/oci/." oci/
+          echo "SERIAL=${SERIAL}" > build-info.txt
+          git add oci build-info.txt
+          git commit -q -m "Update resolute to ${SERIAL} for loong64 (loong64)"
+          tag_commit=$(git rev-parse HEAD)
+          short=${tag_commit:0:8}
+          tag="dist-resolute-loong64-${SERIAL}-${short}"
+          git tag -f "$tag" "$tag_commit"
+          git push origin --delete "refs/tags/${tag}" || true
+          git push origin "refs/tags/${tag}"
+          echo "tag=${tag}" >> "$GITHUB_ENV"
+          echo "tag_commit=${tag_commit}" >> "$GITHUB_ENV"
+
+      - name: Publish oci-resolute-26.04 branch
+        run: |
+          set -euo pipefail
+          WORK=/tmp/ubuntu-publish
+          SERIAL="${serial}"
+          cd ubuntu-base
+
+          git push origin --delete oci-resolute-26.04 || true
+          git branch -D oci-resolute-26.04 || true
+          git checkout --orphan oci-resolute-26.04
+          git rm -rf -q .
+
+          mkdir -p oci
+          cp -a "$WORK/oci-combined/." oci/
+          echo "SERIAL=${SERIAL}" > build-info.txt
+          git add oci build-info.txt
+          git commit -q -m "Update OCI image (${SERIAL}) for resolute oci-resolute-26.04"
+          git push origin oci-resolute-26.04
+
+      - name: Publish docker-library branch
+        run: |
+          set -euo pipefail
+          SERIAL="${serial}"
+          cd ubuntu-base
+
+          git push origin --delete docker-library || true
+          git branch -D docker-library || true
+          git checkout --orphan docker-library
+          git rm -rf -q .
+
+          cat > ubuntu <<EOL
+          # see https://github.com/loong64/ubuntu-base
+          # see also https://wiki.ubuntu.com/Releases#Current
+
+          Maintainers: 吴小白 <296015668@qq.com>
+          GitRepo: https://github.com/loong64/ubuntu-base
+          GitCommit: ${tag_commit}
+          Builder: oci-import
+          File: index.json
+
+          # ${SERIAL} (resolute)
+          Tags: 26.04, resolute-${SERIAL}, resolute, latest
+          Architectures: loong64
+          Directory: oci
+          # https://github.com/loong64/ubuntu-base/tree/?h=${tag}
+          loong64-GitFetch: refs/tags/${tag}
+          loong64-GitCommit: ${tag_commit}
+          EOL
+          git add ubuntu
+          git commit -q -m "Update ubuntu library file"
+          git push origin docker-library
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and Push 26.04 Images
+        run: |
+          skopeo --insecure-policy copy \
+            --authfile "$HOME/.docker/config.json" \
+            "oci-archive:ubuntu-base/ubuntu_26.04_loong64.rock:26.04" \
+            "docker://ghcr.io/${{ github.repository_owner }}/ubuntu:26.04-${serial}"
+          crane cp ghcr.io/${{ github.repository_owner }}/ubuntu:26.04-${serial} ghcr.io/${{ github.repository_owner }}/ubuntu:26.04-loong64
+          crane cp ghcr.io/${{ github.repository_owner }}/ubuntu:26.04-${serial} ghcr.io/${{ github.repository_owner }}/ubuntu:resolute-loong64
+
+      - name: Merge 26.04 Images
+        run: |
+          crane index append -t ghcr.io/${{ github.repository_owner }}/ubuntu:26.04 -m ghcr.io/${{ github.repository_owner }}/ubuntu:26.04-${{ env.serial }} -m ubuntu:26.04
+          crane cp ghcr.io/${{ github.repository_owner }}/ubuntu:26.04 ghcr.io/${{ github.repository_owner }}/ubuntu:resolute
+          crane cp ghcr.io/${{ github.repository_owner }}/ubuntu:26.04 ghcr.io/${{ github.repository_owner }}/ubuntu:latest
