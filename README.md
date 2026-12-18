@@ -34,6 +34,7 @@ Docker Engine for loong64，GitHub Actions 自动化构建 Docker Engine。
 | [debian](https://ghcr.io/loong64/debian)                 | `forky`              | `docker pull ghcr.io/loong64/debian:forky`               |
 | [debian](https://ghcr.io/loong64/debian)                 | `trixie-slim`        | `docker pull ghcr.io/loong64/debian:trixie-slim`         |
 | [debian](https://ghcr.io/loong64/debian)                 | `forky-slim`         | `docker pull ghcr.io/loong64/debian:forky-slim`          |
+| [ubuntu](https://ghcr.io/loong64/ubuntu)                 | `26.04`              | `docker pull ghcr.io/loong64/ubuntu:26.04`               |
 | [buildpack-deps](https://ghcr.io/loong64/buildpack-deps) | `trixie`             | `docker pull ghcr.io/loong64/buildpack-deps:trixie`      |
 | [buildpack-deps](https://ghcr.io/loong64/buildpack-deps) | `forky`              | `docker pull ghcr.io/loong64/buildpack-deps:forky`       |
 | [buildpack-deps](https://ghcr.io/loong64/buildpack-deps) | `trixie-scm`         | `docker pull ghcr.io/loong64/buildpack-deps:trixie-scm`  |
