@@ -1,6 +1,6 @@
 FROM ghcr.io/loong64/alpine:3.24
 
-ENV NODE_VERSION=26.15.0
+ENV NODE_VERSION=26.15.1
 
 RUN addgroup -g 1000 node \
     && adduser -u 1000 -G node -s /bin/sh -D node \
@@ -12,7 +12,7 @@ RUN addgroup -g 1000 node \
         curl \
     && ARCH= OPENSSL_ARCH='linux*' && alpineArch="$(apk --print-arch)" \
       && case "${alpineArch##*-}" in \
-        loongarch64) ARCH='loong64' CHECKSUM="90e9aeb9d5b8193640c5c6e1d57d77da110d4cfe8f2f98707a8f29a1f0f8ad30" OPENSSL_ARCH='linux*-loongarch64';; \
+        loongarch64) ARCH='loong64' CHECKSUM="b8e87e42ad4a44fb6746ac2ad09053c12c5334970d7d0c904675f34acb08dee4" OPENSSL_ARCH='linux*-loongarch64';; \
         *) ;; \
       esac \
     # use pre-existing gpg directory, see https://github.com/nodejs/docker-node/pull/1895#issuecomment-1550389150
