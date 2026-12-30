@@ -116,6 +116,13 @@ jobs:
                 crane cp "$repo:$version-$suite" "$repo:$full_version"
               fi
               ;;
+            slim-trixie)
+              crane cp "$repo:$full_version-$suite" "$repo:$full_version-slim"
+              crane cp "$repo:$full_version-$suite" "$repo:$minor_version-slim"
+              if [ "$version" = "$latest_version" ]; then
+                crane cp "$repo:$full_version-$suite" "$repo:$major_version-slim"
+              fi
+              ;;
             alpine3.25)
               crane cp "$repo:$full_version-$suite" "$repo:$full_version-alpine"
               crane cp "$repo:$full_version-$suite" "$repo:$minor_version-alpine"
