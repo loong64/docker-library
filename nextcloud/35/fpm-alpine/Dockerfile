@@ -61,7 +61,7 @@ RUN set -ex; \
 # pecl will claim success even if one install fails, so we need to perform each install separately
     pecl install APCu-5.2.0; \
     pecl install igbinary-3.2.17RC1; \
-    pecl install imagick-3.8.1; \
+    pecl install imagick-3.8.2; \
     pecl install --configureoptions 'enable-memcached-igbinary="yes"' \
         memcached-3.4.0; \
     pecl install --configureoptions 'enable-redis-igbinary="yes" enable-redis-zstd="yes" enable-redis-lz4="yes"' \
