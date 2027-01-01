@@ -44,7 +44,7 @@ jobs:
           serial=$(date "+%Y%m%d")
           sed -i 's@i386@loong64@g' .validate-debian.sh
           ARCH=loong64 SUITE=unstable CODENAME="" TIMESTAMP="today 00:00:00" ./.validate-debian.sh
-          wget -qO - https://github.com/loong64/debuerreotype/commit/139041b1e609e661cfd90ff7a3f2508c07813a25.patch | patch -p1
+          wget -qO - https://github.com/loong64/debuerreotype/commit/d6c2c3818ce5fe4a06324fc6bd0b5d1bc58c4c18.patch | patch -p1
           ARCH=loong64 SUITE=trixie CODENAME="" TIMESTAMP="today 00:00:00" ./.validate-debian.sh
           sed -i 's@riscv64@loong64 | riscv64@g' examples/oci-image.sh
           mv validate/* validate/debian
